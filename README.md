@@ -1,37 +1,42 @@
-# S-Vibe
+# S-Vibe v2
 
-GTA SA Android icin ekran sonrasi efekt eklentisi: **bloom, FXAA, keskinlestirme, sinema renk tonlamasi
-(filmic + golge mavi / isik turuncu), vignette, film greni** ve istege bagli gunes huzmesi.
-Oyunun kendi shader'larina dokunmaz, her karenin sonunda ustune ek gecis cizer.
+GTA SA Android icin eklenti. Oyunun kendi shader'larina ve veri tablolarina mudahale eder.
 
-## Nasil calisir
-- Fastman92 plugin loader `libplugin*.so` dosyalarini yukleyip `OnPluginLoad()` cagirir (S-Executor ile ayni yol).
-- Oyun EGL'i Java'da kullandigi icin `eglSwapBuffers` sistem kutuphanelerinden gecer; eklenti yuklu tum
-  kutuphanelerin GOT tablosundaki bu girdiyi yamalar (inline hook yok, kod yamasi yok).
-- Cizim bittikten sonra ekran dokuya kopyalanir, efektler uygulanir, GL durumu eski haline getirilip swap yapilir.
+## Neler yapar
+| Ozellik | Nasil |
+|---|---|
+| Bloom, FXAA, keskinlestirme, sinema tonlamasi, vignette, gren | Her karenin sonunda ekran uzerine ek gecis |
+| **Gun saatine gore renk tonu** | Oyun saatini okur: gun dogumu pembe-turuncu, ogle notr, gun batimi turuncu, gece mavi + daha guclu parlama |
+| **Gercekci su** | Oyunun su shader'i calisirken yeniden yazilir: 5 katmanli dalga normali, Fresnel yansima, gokyuzu yansimasi, gunes parlamasi (gun batiminda turuncu), kopuk. Hata olursa oyunun kendi suyuna otomatik doner |
+| **Gokyuzu / isik / bulut / su rengi** | Oyunun zaman-renk tablosu (CTimeCycle) yeniden yazilir: sabah, ogle, aksam, gece ayri; yagmurlu/bulutlu havada etki azalir |
+| **Gorus mesafesi** | Tablodaki far clip ve sis baslangici `farclip` kadar buyur |
+| **Gece lambalari** | Yer isigi parlakligi gece `night_lights` kat artar, ay buyur |
+| **Lamba / trafik isigi mesafesi** | `RegisterCorona` fonksiyonuna kucuk bir kanca; cizim mesafesi `corona_range` kat artar |
+| **Doku netligi** | Anisotropik filtre (16x) + trilinear. Yol, cimen, zemin uzakta da net kalir |
 
-## Derleme (GitHub Actions, telefondan)
-1. Termux'ta: `pkg install git` ; repoyu klonla, bu dosyalari icine kopyala, `git add . && git commit -m svibe && git push`
-   (parola yerine GitHub **Personal Access Token** kullan).
-2. GitHub > **Actions** > son calisma > **Artifacts** > `libplugin_svibe` indir.
-3. Zip icinden `armeabi-v7a/libplugin_svibe.so` al.
+## Derleme (GitHub Actions)
+Dosyalari repoya koy, push et. Actions > son calisma > Artifacts > `libplugin_svibe` > `armeabi-v7a/libplugin_svibe.so`.
+APK'da `lib/armeabi-v7a/` icindeki eski `libplugin_svibe.so` dosyasinin ustune yaz, imzala.
 
-(Yerel derleme: NDK'li bir ortamda `ANDROID_NDK_HOME=... ./build.sh armeabi-v7a`)
-
-## Kurulum
-1. MT Manager ile APK'yi ac, `lib/armeabi-v7a/` icine `libplugin_svibe.so` dosyasini ekle.
-   Adi **`libplugin` ile baslamali**, yoksa yuklenmez.
-2. APK'yi imzala, kur.
-3. Oyunu ac. Ayar dosyasi ilk acilista olusur:
-   `/sdcard/Android/data/com.rockstargames.gtasa/files/svibe.cfg`
+## Ayar dosyasi
+`/sdcard/Android/data/com.rockstargames.gtasa/files/svibe.cfg`
+Ekran efektleri (bloom, renk...) dosyayi kaydedince aninda yenilenir.
+**Su, gokyuzu, mesafe, korona, doku ayarlari icin oyunu kapatip ac.**
 
 ## Sorun giderme
-`adb logcat -s SVibe` (ya da Termux'ta `logcat -s SVibe`) ciktisinda su satirlari ara:
-- `S-Vibe aktif, N GOT girdisi yamalandi`  -> kanca takildi (N >= 1 olmali)
-- `hicbir kutuphanede ... bulunamadi`      -> kanca takilamadi, logu bana at
-- `shader derlenemedi ...`                 -> cihaz GPU'su bir shader'i reddetti, logu bana at
-- Siyah ekran / cokme: `preset=off` yaz, ya da eklentiyi APK'dan cikar.
+`logcat -s SVibe` ciktisi:
+- `S-Vibe aktif, N GOT girdisi yamalandi` -> N en az 6 olmali (swap + 5 GL fonksiyonu)
+- `gercekci su programi hazir` -> su shader'i takildi
+- `su shader'i derlenemedi` / `su programi baglanamadi` -> GPU reddetti, otomatik orijinale donuldu; logu bana at
+- `gokyuzu/isik tablosu uygulandi` -> gokyuzu degisti
+- `zaman-renk tablosu beklenen duzende degil` -> tablo duzeni farkli, gokyuzu atlandi; logu bana at
+- `korona mesafesi xN kancasi takildi` -> lamba mesafesi aktif
+- `RegisterCorona prologu beklenenden farkli` -> kanca atlandi (guvenli)
+- Oyun acilista coker: `corona_range=1` yaz. Hala coker: `preset=off` yaz (hepsini kapatir).
+- Su garip gorunuyorsa: `water=0`.
 
-## Sinirlar
-Derinlik tamponu olmadigi icin SSAO, gercek golge, ray tracing, arac fari/lamba kalitesi **yoktur**.
-Gunes huzmesi (`rays`) sabit bir ekran noktasindan cizilir, gunesin gercek konumunu bilmez.
+## Yapamadiklari
+- Gercek isin izleme, gercek golge kalitesi, GTA 5 far modeli: motor desteklemiyor.
+- Doku degistirme/yukseltme: dokular APK'da degil OBB icindeki `gta3.img` / txd dosyalarinda; o dosyalar olmadan olmaz.
+- Lamba mesafesi artisi: kanca dogru yerde ama sonucu cihazda gormek gerekir (isik cizimindeki ek mesafe kontrolleri varsa etki sinirli kalabilir).
+- FPS limiti: bu surumde yok.

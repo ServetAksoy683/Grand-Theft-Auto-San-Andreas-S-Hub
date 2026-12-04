@@ -22,7 +22,7 @@ build() {
     -fvisibility=hidden -ffunction-sections -fdata-sections \
     -Wl,--gc-sections -Wl,-z,noexecstack -Wl,-z,max-page-size=16384 -s \
     src/svibe.c -o "out/$abi/libplugin_svibe.so" \
-    -llog -lEGL -lGLESv2 -ldl
+    -llog -lEGL -lGLESv2 -ldl -lm
   ls -la "out/$abi/libplugin_svibe.so"
 }
 

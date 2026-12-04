@@ -1,7 +1,4 @@
-# Bu dosyanin kopyasi oyun ilk acilista otomatik olusur:
-#   /sdcard/Android/data/com.rockstargames.gtasa/files/svibe.cfg
-# Kaydedince oyunda ~2 sn icinde yenilenir (oyunu kapatmana gerek yok).
-preset=cinematic       # cinematic | vivid | realistic | off
+preset=cinematic       # cinematic | vivid | realistic | off (off = her seyi kapatir)
 #bloom=0.55
 #sharpen=0.45
 #saturation=1.18
@@ -13,3 +10,12 @@ preset=cinematic       # cinematic | vivid | realistic | off
 #grain=0.030
 #fxaa=1
 #rays=0.0
+# --- oyunu yeniden baslat ---
+#water=1
+#sky=1
+#tod=0.6
+#aniso=16
+#farclip=1.4
+#night_lights=1.8
+#moon=1.8
+#corona_range=2
